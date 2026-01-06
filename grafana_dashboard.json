@@ -1,0 +1,282 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "MPI Guard v1.0 - IT Monitoring Dashboard",
+  "editable": true,
+  "gnetId": null,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": "PostgreSQL",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT f.nazwa, f.nip, COUNT(DISTINCT k.hwid) as pc_count, COUNT(DISTINCT d.drukarka_id) as printer_count, COUNT(DISTINCT CASE WHEN z.status = 'nowe' THEN z.zgloszenie_id END) as open_tickets, f.status FROM firmy f LEFT JOIN komputery k ON f.firma_id = k.firma_id LEFT JOIN drukarki d ON f.firma_id = d.firma_id LEFT JOIN zgloszenia z ON f.firma_id = z.firma_id WHERE f.status = 'aktywna' GROUP BY f.firma_id, f.nazwa, f.nip, f.status ORDER BY f.nazwa",
+          "refId": "A"
+        }
+      ],
+      "title": "📋 Lista Firm",
+      "type": "table"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "hostname",
+            "desc": false
+          }
+        ]
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT k.hwid, k.hostname, k.cpu_model, k.ram_gb, k.status, k.last_seen, f.nazwa as firma_nazwa, COALESCE(mc.cpu_usage, 0) as cpu_percent, COALESCE(mc.ram_usage_gb, 0) as ram_gb_used, COALESCE(mc.disk_c_free_gb, 0) as disk_free_gb FROM komputery k JOIN firmy f ON k.firma_id = f.firma_id LEFT JOIN LATERAL (SELECT * FROM monitoring_cpu WHERE hwid = k.hwid ORDER BY time DESC LIMIT 1) mc ON TRUE ORDER BY k.last_seen DESC LIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "title": "💻 Komputery (Real-time)",
+      "type": "table"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 15
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 4,
+      "options": {
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT f.nazwa as firma, d.ip_address, d.model, d.cyan_level, d.magenta_level, d.yellow_level, d.black_level, d.status FROM drukarki d JOIN firmy f ON d.firma_id = f.firma_id WHERE d.status = 'online' ORDER BY d.cyan_level ASC, d.magenta_level ASC, d.yellow_level ASC, d.black_level ASC",
+          "refId": "A"
+        }
+      ],
+      "title": "🖨️  Drukarki (Poziomy Tuszu)",
+      "type": "table"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 5,
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "created_at",
+            "desc": true
+          }
+        ]
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT z.zgloszenie_id, f.nazwa as firma, z.typ, z.priorytet, z.status, z.created_at FROM zgloszenia z JOIN firmy f ON z.firma_id = f.firma_id ORDER BY z.created_at DESC LIMIT 50",
+          "refId": "A"
+        }
+      ],
+      "title": "🎫 Zgłoszenia (Tickets)",
+      "type": "table"
+    },
+    {
+      "datasource": "PostgreSQL",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "displayMode": "auto"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 6,
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "created_at",
+            "desc": true
+          }
+        ]
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "format": "table",
+          "rawSql": "SELECT zp.zapotrzebowanie_id, f.nazwa as firma, zp.typ, zp.model, zp.ilosc, zp.status, zp.reference, zp.created_at FROM zapotrzebowania zp JOIN firmy f ON zp.firma_id = f.firma_id ORDER BY zp.created_at DESC LIMIT 50",
+          "refId": "A"
+        }
+      ],
+      "title": "📦 Zamówienia (Orders)",
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 27,
+  "style": "dark",
+  "tags": [
+    "mpi-guard",
+    "monitoring",
+    "it"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "🚀 MPI Guard v1.0 - Dashboard",
+  "uid": "mpi-guard-main",
+  "version": 1
+}

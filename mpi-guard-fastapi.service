@@ -1,0 +1,24 @@
+[Unit]
+Description=MPI Guard FastAPI Service
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+Type=notify
+User=pi
+WorkingDirectory=/home/pi/mpi-guard
+Environment="PATH=/home/pi/mpi-guard/venv/bin"
+Environment="DATABASE_URL=postgresql://postgres:password@localhost:5432/serwis_db"
+Environment="REDIS_URL=redis://localhost:6379"
+Environment="LOG_LEVEL=DEBUG"
+ExecStart=/home/pi/mpi-guard/venv/bin/gunicorn -w 4 -b 0.0.0.0:8000 main:app --timeout 60 --access-logfile - --error-logfile -
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mpi-guard-fastapi
+MemoryLimit=4G
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
